@@ -1,0 +1,2342 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Matmul API Hub · CANN 社区文档</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f8fa;
+      --surface: #ffffff;
+      --surface-soft: #fafbfc;
+      --line: #e3e6eb;
+      --line-strong: #d5d9e0;
+      --text: #17191d;
+      --text-2: #4b515b;
+      --text-3: #7a828e;
+      --brand: #c7000b;
+      --brand-soft: #fff2f3;
+      --blue: #2468d7;
+      --blue-soft: #eef5ff;
+      --green: #168a45;
+      --green-soft: #effaf3;
+      --amber: #b77900;
+      --amber-soft: #fff8e9;
+      --purple: #7451c8;
+      --purple-soft: #f6f1ff;
+      --shadow: 0 8px 24px rgba(20, 27, 38, .08);
+      --radius: 8px;
+      --header-h: 56px;
+      font-family: Inter, "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    a { color: inherit; text-decoration: none; }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      display: inline-block;
+      flex: 0 0 auto;
+    }
+
+    .topbar {
+      height: var(--header-h);
+      display: grid;
+      grid-template-columns: 228px minmax(360px, 1fr) auto;
+      align-items: center;
+      gap: 24px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, .98);
+      position: relative;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      color: var(--brand);
+      font-size: 24px;
+      letter-spacing: -.8px;
+    }
+
+    .brand-name {
+      font-size: 15px;
+    }
+
+    .global-search {
+      position: relative;
+      max-width: 720px;
+      width: 100%;
+      justify-self: center;
+    }
+
+    .search-control {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      transition: .18s ease;
+    }
+
+    .search-control:focus-within {
+      background: var(--surface);
+      border-color: #aeb5bf;
+      box-shadow: 0 0 0 3px rgba(36, 104, 215, .09);
+    }
+
+    .search-control input {
+      min-width: 0;
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .search-control kbd {
+      padding: 2px 6px;
+      color: var(--text-3);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      font-size: 11px;
+      box-shadow: 0 1px 1px rgba(0,0,0,.04);
+    }
+
+    .search-results {
+      position: absolute;
+      top: 42px;
+      left: 0;
+      right: 0;
+      padding: 7px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      display: none;
+      z-index: 80;
+    }
+
+    .search-results.open { display: block; }
+
+    .search-result {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 9px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .search-result:hover,
+    .search-result.active { background: #f3f5f7; }
+
+    .result-type {
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      color: var(--brand);
+      background: var(--brand-soft);
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .search-result strong { display: block; font-size: 13px; }
+    .search-result small { color: var(--text-3); font-size: 11px; }
+    .result-layer { color: var(--text-3); font-size: 11px; }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .top-action {
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 10px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .top-action:hover { background: #f3f5f7; }
+
+    .shell {
+      height: calc(100vh - var(--header-h));
+      display: grid;
+      grid-template-columns: 228px minmax(680px, 1fr) 306px;
+    }
+
+    .column {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      background: var(--surface);
+    }
+
+    .left-column { border-right: 1px solid var(--line); }
+    .right-column { border-left: 1px solid var(--line); }
+    .main-column { background: var(--surface); }
+
+    .scroll-content {
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: none;
+      overscroll-behavior: contain;
+    }
+
+    .scroll-content::-webkit-scrollbar { width: 0; height: 0; }
+
+    .custom-scrollbar {
+      position: absolute;
+      width: 10px;
+      top: 8px;
+      right: 1px;
+      bottom: 8px;
+      z-index: 20;
+      display: none;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .custom-scrollbar.visible { display: flex; }
+
+    .custom-thumb {
+      position: absolute;
+      top: 0;
+      width: 4px;
+      height: 48px;
+      border-radius: 999px;
+      background: #9299a3;
+      opacity: .64;
+      cursor: grab;
+      pointer-events: auto;
+      transition: width .14s ease, opacity .14s ease;
+    }
+
+    .custom-thumb:hover,
+    .custom-thumb.dragging {
+      width: 5px;
+      opacity: .92;
+    }
+
+    .custom-thumb.dragging { cursor: grabbing; }
+
+    .left-inner {
+      min-height: 100%;
+      padding: 18px 12px 24px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .nav-section-title {
+      padding: 0 10px 8px;
+      color: var(--text-3);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+
+    .nav-item,
+    .nav-subitem {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 34px;
+      padding: 7px 10px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .nav-item:hover,
+    .nav-subitem:hover { background: #f4f5f7; }
+
+    .nav-item .chevron { margin-left: auto; color: var(--text-3); }
+    .nav-item.parent { color: var(--text); font-weight: 600; }
+    .nav-subitem { padding-left: 34px; }
+
+    .nav-subitem.active {
+      position: relative;
+      color: var(--brand);
+      background: var(--brand-soft);
+      font-weight: 600;
+    }
+
+    .nav-subitem.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      bottom: 7px;
+      width: 3px;
+      background: var(--brand);
+      border-radius: 0 2px 2px 0;
+    }
+
+    .nav-divider {
+      height: 1px;
+      margin: 14px 10px;
+      background: var(--line);
+    }
+
+    .nav-footer {
+      margin-top: auto;
+      padding-top: 18px;
+    }
+
+    .recent-api {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 10px;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--text-2);
+      font-size: 12px;
+      background: var(--surface-soft);
+    }
+
+    .main-inner {
+      width: min(1080px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 22px 0 56px;
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--text-3);
+      font-size: 12px;
+      margin-bottom: 16px;
+    }
+
+    .breadcrumb .current { color: var(--text-2); }
+
+    .page-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .title-wrap { min-width: 0; }
+
+    .page-title {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.2;
+      letter-spacing: -.02em;
+    }
+
+    .api-tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 22px;
+      padding: 2px 7px;
+      color: var(--purple);
+      background: var(--purple-soft);
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+
+    .page-subtitle {
+      margin: 7px 0 0;
+      color: var(--text-2);
+      font-size: 14px;
+    }
+
+    .owner-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding-top: 7px;
+      color: var(--blue);
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .context-bar {
+      display: grid;
+      grid-template-columns: auto repeat(3, minmax(120px, 1fr)) auto;
+      align-items: stretch;
+      min-height: 56px;
+      margin-bottom: 12px;
+      border: 1px solid #cdd8e8;
+      border-radius: var(--radius);
+      background: #f9fbff;
+    }
+
+    .context-label {
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 700;
+      border-right: 1px solid #dbe4f1;
+      white-space: nowrap;
+    }
+
+    .context-field {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 12px;
+      border-right: 1px solid #dbe4f1;
+    }
+
+    .context-field span {
+      color: var(--text-3);
+      font-size: 10px;
+    }
+
+    .context-field strong {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .scene-switch {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 8px;
+    }
+
+    .scene-btn {
+      height: 30px;
+      min-width: 48px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .scene-btn.active {
+      color: var(--brand);
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(25, 33, 45, .12);
+      font-weight: 600;
+    }
+
+    .memory-hint {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: -2px 0 16px;
+      color: var(--text-3);
+      font-size: 11px;
+    }
+
+    .verdict {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 12px;
+      min-height: 74px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      border: 1px solid #a6d7b8;
+      border-radius: var(--radius);
+      background: linear-gradient(90deg, var(--green-soft), #fff 72%);
+    }
+
+    .verdict-icon {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--green);
+      font-weight: 800;
+    }
+
+    .verdict h2 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .verdict p {
+      margin: 5px 0 0;
+      color: var(--text-2);
+      font-size: 12px;
+    }
+
+    .ghost-button,
+    .primary-button {
+      min-height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ghost-button {
+      border: 1px solid var(--line-strong);
+      background: #fff;
+    }
+
+    .ghost-button:hover { border-color: #aab1bb; background: #fafafa; }
+
+    .primary-button {
+      color: #fff;
+      border: 1px solid var(--brand);
+      background: var(--brand);
+    }
+
+    .primary-button:hover { background: #aa0009; }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .mode-tab {
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: transparent;
+      color: var(--text-2);
+      cursor: pointer;
+      position: relative;
+    }
+
+    .mode-tab:last-child { border-right: 0; }
+
+    .mode-tab.active {
+      color: var(--brand);
+      background: #fffafa;
+      font-weight: 700;
+    }
+
+    .mode-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 22%;
+      right: 22%;
+      bottom: 0;
+      height: 2px;
+      background: var(--brand);
+    }
+
+    .section {
+      margin-top: 22px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: -.01em;
+    }
+
+    .section-note {
+      margin: 4px 0 0;
+      color: var(--text-3);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .atlas {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(128px, 1fr));
+      gap: 7px;
+    }
+
+    .stage {
+      min-height: 112px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      position: relative;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .stage:hover { border-color: #bbc1c9; }
+
+    .stage.active {
+      border-color: var(--brand);
+      background: #fffafa;
+      box-shadow: inset 0 0 0 1px rgba(199,0,11,.06);
+    }
+
+    .stage:not(:last-child)::after {
+      content: "›";
+      position: absolute;
+      top: 41px;
+      right: -9px;
+      z-index: 3;
+      width: 17px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      color: #9ba2ac;
+      background: var(--surface);
+      font-size: 20px;
+    }
+
+    .stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 9px;
+    }
+
+    .stage-index {
+      width: 20px;
+      height: 20px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--text-2);
+      background: #eceef1;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .stage.active .stage-index { color: #fff; background: var(--brand); }
+
+    .stage-status { color: var(--green); font-size: 13px; }
+    .stage-label { color: var(--text-3); font-size: 10px; }
+    .stage strong { display: block; margin: 4px 0 5px; font-size: 13px; }
+    .stage small { display: block; color: var(--text-3); font-size: 10px; line-height: 1.45; }
+
+    .layer-summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      margin-top: 9px;
+      padding: 9px 12px;
+      border-left: 3px solid var(--brand);
+      background: #fafafa;
+      font-size: 12px;
+    }
+
+    .layer-summary strong { color: var(--brand); }
+
+    .panel-view { display: none; }
+    .panel-view.active { display: block; }
+
+    .objective-row,
+    .issue-row {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .objective-chip,
+    .issue-chip {
+      min-height: 38px;
+      flex: 1;
+      padding: 0 10px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: transparent;
+      color: var(--text-2);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .objective-chip:last-child,
+    .issue-chip:last-child { border-right: 0; }
+
+    .objective-chip.active,
+    .issue-chip.active {
+      color: var(--brand);
+      background: var(--brand-soft);
+      font-weight: 700;
+      box-shadow: inset 0 -2px 0 var(--brand);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      overflow: hidden;
+      background: var(--surface);
+      font-size: 12px;
+    }
+
+    .data-table th,
+    .data-table td {
+      padding: 10px 11px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      text-align: left;
+      line-height: 1.5;
+    }
+
+    .data-table th {
+      color: var(--text-2);
+      background: #f7f8fa;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .data-table tr:last-child td { border-bottom: 0; }
+
+    .clickable-row { cursor: pointer; }
+    .clickable-row:hover td { background: #fafbfc; }
+    .clickable-row.selected td { background: #fff9f9; }
+    .clickable-row.selected td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .status::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status.pass { color: var(--green); }
+    .status.warn { color: var(--amber); }
+    .status.info { color: var(--blue); }
+    .status.pending { color: #8b929c; }
+
+    .api-code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 11px;
+      color: #282d35;
+      background: #f2f4f6;
+      border: 1px solid #e6e8eb;
+      border-radius: 4px;
+      padding: 2px 5px;
+      white-space: nowrap;
+    }
+
+    .doc-link {
+      color: var(--blue);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .candidate-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    .recommended {
+      padding: 2px 5px;
+      color: var(--green);
+      background: var(--green-soft);
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .recipe-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr);
+      gap: 12px;
+    }
+
+    .recipe,
+    .constraint-box,
+    .diagnosis-box {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+    }
+
+    .box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 44px;
+      padding: 0 13px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .box-head strong { font-size: 13px; }
+    .box-head small { color: var(--text-3); font-size: 10px; }
+
+    .recipe-list { padding: 8px 12px 12px; }
+
+    .recipe-step {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) auto;
+      gap: 10px;
+      padding: 10px 4px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .recipe-step:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      left: 17px;
+      top: 38px;
+      bottom: -2px;
+      width: 1px;
+      background: #d4d8de;
+    }
+
+    .recipe-step.active {
+      margin: 0 -4px;
+      padding-left: 8px;
+      padding-right: 8px;
+      background: #fff7f7;
+      border: 1px solid #f2c6c9;
+      border-radius: 6px;
+    }
+
+    .step-num {
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      background: #6e7580;
+      font-size: 11px;
+      font-weight: 700;
+      z-index: 1;
+    }
+
+    .recipe-step.active .step-num { background: var(--brand); }
+    .step-copy strong { display: block; margin: 1px 0 4px; font-size: 12px; }
+    .step-copy p { margin: 0; color: var(--text-3); font-size: 10px; line-height: 1.5; }
+    .step-doc { padding-top: 4px; color: var(--blue); font-size: 10px; }
+
+    .constraint-list { padding: 4px 12px 12px; }
+
+    .constraint-item {
+      display: grid;
+      grid-template-columns: 19px 1fr;
+      gap: 8px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .constraint-item:last-child { border-bottom: 0; }
+
+    .constraint-icon {
+      width: 18px;
+      height: 18px;
+      display: grid;
+      place-items: center;
+      color: var(--amber);
+      background: var(--amber-soft);
+      border-radius: 50%;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .constraint-item strong { display: block; margin-bottom: 3px; font-size: 11px; }
+    .constraint-item p { margin: 0; color: var(--text-3); font-size: 10px; line-height: 1.55; }
+
+    .diagnosis-top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 18px;
+      margin-top: 12px;
+      padding: 13px 14px;
+      border: 1px solid #f0d49a;
+      border-radius: 7px;
+      background: var(--amber-soft);
+    }
+
+    .diagnosis-top strong { display: block; margin-bottom: 4px; font-size: 13px; }
+    .diagnosis-top p { margin: 0; color: var(--text-2); font-size: 11px; }
+
+    .golden-grid {
+      display: grid;
+      grid-template-columns: 1fr 40px 1.45fr;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .golden-side {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .golden-head {
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--line);
+      background: #f8f9fa;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .golden-body { padding: 10px 12px; }
+
+    .formula-line {
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+      padding: 0 9px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: #fafbfc;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+    }
+
+    .mapping-arrow {
+      display: grid;
+      place-items: center;
+      color: var(--text-3);
+      font-size: 20px;
+    }
+
+    .api-segment {
+      display: grid;
+      grid-template-columns: 76px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      min-height: 35px;
+      padding: 5px 8px;
+      border-bottom: 1px solid var(--line);
+      font-size: 10px;
+    }
+
+    .api-segment:last-child { border-bottom: 0; }
+    .api-segment:hover { background: #fafbfc; }
+    .pipeline-tag { color: var(--text-3); }
+
+    .mini-matrix {
+      display: grid;
+      grid-template-columns: repeat(8, 10px);
+      gap: 2px;
+    }
+
+    .mini-matrix span {
+      width: 10px;
+      height: 8px;
+      border-radius: 1px;
+      background: #dce8fa;
+    }
+
+    .mini-matrix span.diff { background: #ef8e94; }
+
+    .evidence-pack {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .pack-item {
+      min-height: 82px;
+      padding: 11px;
+      border-right: 1px solid var(--line);
+    }
+
+    .pack-item:last-child { border-right: 0; }
+    .pack-item strong { display: block; margin-bottom: 5px; font-size: 11px; }
+    .pack-item p { margin: 0 0 7px; color: var(--text-3); font-size: 10px; line-height: 1.45; }
+
+    .doc-strip {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .doc-strip a {
+      flex: 1;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 11px;
+      border-right: 1px solid var(--line);
+      color: var(--blue);
+      font-size: 10px;
+    }
+
+    .doc-strip a:last-child { border-right: 0; }
+    .doc-strip a:hover { background: #f8faff; }
+
+    .right-inner {
+      min-height: 100%;
+      padding: 18px 18px 28px;
+    }
+
+    .right-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 13px;
+    }
+
+    .right-title h2 { margin: 0; font-size: 15px; }
+
+    .evidence-badge {
+      padding: 3px 6px;
+      color: var(--green);
+      background: var(--green-soft);
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .evidence-summary {
+      padding: 11px;
+      margin-bottom: 14px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface-soft);
+    }
+
+    .evidence-summary span { color: var(--text-3); font-size: 10px; }
+    .evidence-summary strong { display: block; margin: 5px 0; font-size: 13px; }
+    .evidence-summary p { margin: 0; color: var(--text-2); font-size: 10px; line-height: 1.55; }
+
+    .evidence-flow {
+      position: relative;
+      padding-left: 14px;
+    }
+
+    .evidence-flow::before {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 14px;
+      bottom: 14px;
+      width: 1px;
+      background: #cfd4da;
+    }
+
+    .evidence-node {
+      position: relative;
+      padding: 0 0 14px 16px;
+    }
+
+    .evidence-node::before {
+      content: "";
+      position: absolute;
+      left: -12px;
+      top: 7px;
+      width: 7px;
+      height: 7px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: #8b929d;
+      box-shadow: 0 0 0 1px #cfd4da;
+    }
+
+    .evidence-node.conclusion::before { background: var(--green); }
+    .evidence-node.action::before { background: var(--brand); }
+
+    .node-label {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--text-3);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+
+    .evidence-node strong { display: block; font-size: 11px; line-height: 1.45; }
+    .evidence-node p { margin: 4px 0 0; color: var(--text-3); font-size: 10px; line-height: 1.5; }
+
+    .source-box,
+    .help-box {
+      margin-top: 8px;
+      padding: 11px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fff;
+    }
+
+    .source-box h3,
+    .help-box h3 { margin: 0 0 8px; font-size: 11px; }
+
+    .source-link {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      padding: 6px 0;
+      color: var(--blue);
+      font-size: 10px;
+      line-height: 1.45;
+    }
+
+    .help-box {
+      background: #fafbfc;
+      margin-top: 14px;
+    }
+
+    .help-box p { margin: 0 0 9px; color: var(--text-3); font-size: 10px; line-height: 1.55; }
+
+    .help-actions { display: flex; gap: 7px; }
+
+    .tiny-button {
+      min-height: 28px;
+      padding: 0 9px;
+      border: 1px solid var(--line-strong);
+      border-radius: 5px;
+      background: #fff;
+      color: var(--text-2);
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    .tiny-button.primary {
+      color: #fff;
+      border-color: var(--brand);
+      background: var(--brand);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 120;
+      min-width: 260px;
+      max-width: 520px;
+      padding: 11px 14px;
+      border-radius: 7px;
+      color: #fff;
+      background: #282c33;
+      box-shadow: var(--shadow);
+      font-size: 12px;
+      opacity: 0;
+      transform: translate(-50%, 10px);
+      pointer-events: none;
+      transition: .2s ease;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 1260px) {
+      .shell { grid-template-columns: 200px minmax(650px, 1fr) 280px; }
+      .topbar { grid-template-columns: 200px minmax(320px, 1fr) auto; }
+      .main-inner { width: calc(100% - 36px); }
+      .context-bar { grid-template-columns: auto repeat(3, minmax(100px, 1fr)) auto; }
+      .stage { padding: 10px; }
+      .stage strong { font-size: 12px; }
+    }
+
+    @media (max-width: 1040px) {
+      .shell { grid-template-columns: 190px minmax(620px, 1fr); }
+      .right-column { display: none; }
+      .topbar { grid-template-columns: 190px minmax(300px, 1fr) auto; }
+      .top-actions .hide-compact { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="CANN 社区文档首页">
+      <span class="brand-mark">CANN</span>
+      <span class="brand-name">社区文档</span>
+    </a>
+
+    <div class="global-search">
+      <div class="search-control">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-4-4"></path>
+        </svg>
+        <input id="apiSearch" type="search" value="Matmul" aria-label="搜索 API" placeholder="搜索 API、功能、约束或错误现象" />
+        <kbd>⌘ K</kbd>
+      </div>
+      <div class="search-results" id="searchResults" role="listbox">
+        <button class="search-result active" type="button" data-api="Matmul">
+          <span class="result-type">API</span>
+          <span><strong>Matmul</strong><small>矩阵计算 · 高阶 API</small></span>
+          <span class="result-layer">5 层关联</span>
+        </button>
+        <button class="search-result" type="button" data-api="Load3D">
+          <span class="result-type">API</span>
+          <span><strong>Load3D</strong><small>数据搬运 · 参数图示待核对</small></span>
+          <span class="result-layer">3 个场景</span>
+        </button>
+        <button class="search-result" type="button" data-api="Softmax">
+          <span class="result-type">API</span>
+          <span><strong>Softmax</strong><small>归一化 · 多实现变体</small></span>
+          <span class="result-layer">4 个候选</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="top-action hide-compact" type="button">CANN 8.0.RC2⌄</button>
+      <button class="top-action" type="button">中文⌄</button>
+      <button class="top-action" type="button">GitCode ↗</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="column left-column scroll-zone">
+      <div class="scroll-content">
+        <div class="left-inner">
+          <div class="nav-section-title">文档导航</div>
+          <button class="nav-item" type="button">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 11 9-8 9 8"></path><path d="M5 10v10h14V10"></path></svg>
+            首页
+          </button>
+          <button class="nav-item" type="button">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 7h8M8 11h8M8 15h5"></path></svg>
+            开发指南
+          </button>
+          <button class="nav-item parent" type="button">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 4h14v16H5z"></path><path d="M9 8h6M9 12h6"></path></svg>
+            API 参考
+            <span class="chevron">⌃</span>
+          </button>
+          <button class="nav-subitem" type="button">API 总览</button>
+          <button class="nav-subitem" type="button">按层浏览</button>
+          <button class="nav-subitem" type="button">按功能浏览</button>
+
+          <div class="nav-divider"></div>
+          <div class="nav-section-title">矩阵计算</div>
+          <button class="nav-subitem active" type="button">Matmul</button>
+          <button class="nav-subitem" type="button">BatchMatmul</button>
+          <button class="nav-subitem" type="button">VecMatmul</button>
+          <button class="nav-subitem" type="button">MatmulExt</button>
+          <button class="nav-subitem" type="button">MatmulReduce</button>
+
+          <div class="nav-divider"></div>
+          <button class="nav-item" type="button">向量计算 <span class="chevron">⌄</span></button>
+          <button class="nav-item" type="button">数据搬运 <span class="chevron">⌄</span></button>
+          <button class="nav-item" type="button">同步与通信 <span class="chevron">⌄</span></button>
+          <button class="nav-item" type="button">工具与调试 <span class="chevron">⌄</span></button>
+
+          <div class="nav-footer">
+            <div class="nav-section-title">最近查看</div>
+            <div class="recent-api">
+              <span style="color:var(--brand)">●</span>
+              <span><strong id="recentApi">Matmul</strong><br><small style="color:var(--text-3)">上次场景：<span id="recentScene">推理</span></small></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="custom-scrollbar"><div class="custom-thumb"></div></div>
+    </aside>
+
+    <main class="column main-column scroll-zone">
+      <div class="scroll-content" id="mainScroller">
+        <div class="main-inner">
+          <nav class="breadcrumb" aria-label="面包屑">
+            <span>API 参考</span><span>›</span><span>高阶 API</span><span>›</span><span>矩阵计算</span><span>›</span><span class="current">Matmul</span>
+          </nav>
+
+          <div class="page-heading">
+            <div class="title-wrap">
+              <h1 class="page-title"><span id="pageApiName">Matmul</span> API Hub <span class="api-tag">任务型文档</span></h1>
+              <p class="page-subtitle">从能否使用，到跨层接入与问题定位</p>
+            </div>
+            <button class="owner-link" type="button" data-toast="已展开 API Owner 与支持渠道">
+              API Owner · Ascend C 矩阵计算组 ↗
+            </button>
+          </div>
+
+          <section class="context-bar" aria-label="当前 API 使用上下文">
+            <div class="context-label">示例上下文</div>
+            <div class="context-field"><span>当前层级</span><strong id="contextLayer">Ascend C Kernel</strong></div>
+            <div class="context-field"><span>产品</span><strong>Atlas A2 训练/推理系列</strong></div>
+            <div class="context-field"><span>CANN 版本</span><strong>8.0.RC2</strong></div>
+            <div class="scene-switch" aria-label="训练推理场景">
+              <button class="scene-btn" type="button" data-scene="training">训练</button>
+              <button class="scene-btn active" type="button" data-scene="inference">推理</button>
+            </div>
+          </section>
+          <div class="memory-hint">
+            <span>●</span>
+            <span>场景按 API 记忆；再次打开 <strong id="memoryApi">Matmul</strong> 时恢复上次选择</span>
+          </div>
+
+          <section class="verdict" id="verdict">
+            <div class="verdict-icon">✓</div>
+            <div>
+              <h2 id="verdictTitle">当前上下文可用，但需满足 3 项条件</h2>
+              <p id="verdictCopy">dtype 与格式匹配 · Kernel/Tiling 配置一致 · 高阶能力按产品支持确认</p>
+            </div>
+            <button class="ghost-button" type="button" data-mode-jump="choose">查看约束 →</button>
+          </section>
+
+          <nav class="mode-tabs" aria-label="API 任务模式">
+            <button class="mode-tab active" type="button" data-mode="choose">
+              <span>①</span> 选 API
+            </button>
+            <button class="mode-tab" type="button" data-mode="integrate">
+              <span>②</span> 接入 API
+            </button>
+            <button class="mode-tab" type="button" data-mode="diagnose">
+              <span>③</span> 定位问题
+            </button>
+          </nav>
+
+          <section>
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">Matmul 跨层 API 地图</h2>
+                <p class="section-note">先确认当前问题属于哪一层，再查看这一层的接口、契约和证据。</p>
+              </div>
+            </div>
+            <div class="atlas" id="atlas">
+              <button class="stage" type="button" data-stage="framework">
+                <span class="stage-top"><span class="stage-index">1</span><span class="stage-status">✓</span></span>
+                <span class="stage-label">Framework</span>
+                <strong>torch.matmul</strong>
+                <small>Schema、广播、训练/推理语义</small>
+              </button>
+              <button class="stage" type="button" data-stage="adapter">
+                <span class="stage-top"><span class="stage-index">2</span><span class="stage-status">✓</span></span>
+                <span class="stage-label">Adapter</span>
+                <strong>ATen / torch_npu</strong>
+                <small>Dispatch、映射与参数规范化</small>
+              </button>
+              <button class="stage" type="button" data-stage="runtime">
+                <span class="stage-top"><span class="stage-index">3</span><span class="stage-status">✓</span></span>
+                <span class="stage-label">Runtime</span>
+                <strong>aclnnMatmul</strong>
+                <small>dtype、shape、layout 与资源</small>
+              </button>
+              <button class="stage" type="button" data-stage="tiling">
+                <span class="stage-top"><span class="stage-index">4</span><span class="stage-status">!</span></span>
+                <span class="stage-label">Host</span>
+                <strong>Matmul Tiling</strong>
+                <small>TilingKey、切分与 Workspace</small>
+              </button>
+              <button class="stage active" type="button" data-stage="kernel">
+                <span class="stage-top"><span class="stage-index">5</span><span class="stage-status">!</span></span>
+                <span class="stage-label">Kernel</span>
+                <strong>Ascend C Matmul</strong>
+                <small>模板、搬运、同步、精度与耗时</small>
+              </button>
+            </div>
+            <div class="layer-summary">
+              <strong id="layerName">Ascend C Kernel</strong>
+              <span id="layerDescription">模板参数、数据排布与 Tiling 配置必须保持一致；精度和性能问题通常需要运行时证据。</span>
+            </div>
+          </section>
+
+          <div class="panel-view active" data-panel="choose">
+            <section class="section">
+              <div class="section-head">
+                <div>
+                  <h2 class="section-title">你要实现什么？</h2>
+                  <p class="section-note">根据计算目标、数据类型和性能诉求反推候选 API。</p>
+                </div>
+              </div>
+              <div class="objective-row">
+                <button class="objective-chip" type="button">基础矩阵乘</button>
+                <button class="objective-chip active" type="button">量化输出</button>
+                <button class="objective-chip" type="button">融合计算</button>
+                <button class="objective-chip" type="button">自定义搬运</button>
+                <button class="objective-chip" type="button">分块取结果</button>
+                <button class="objective-chip" type="button">高性能优化</button>
+              </div>
+            </section>
+
+            <section class="section">
+              <div class="section-head">
+                <div>
+                  <h2 class="section-title">候选方案</h2>
+                  <p class="section-note">当前推荐高阶 Matmul API；如约束不满足，再下钻到基础 API 或组合实现。</p>
+                </div>
+              </div>
+              <table class="data-table">
+                <thead>
+                  <tr><th>方案</th><th>适用场景</th><th>关键限制</th><th>性能证据</th><th></th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="candidate-primary">Ascend C Matmul <span class="recommended">推荐</span></span></td>
+                    <td>标准矩阵乘、量化输出、高性能模板</td>
+                    <td>模板参数与 Tiling 一致；按产品确认高级能力</td>
+                    <td><span class="status warn">部分缺失</span></td>
+                    <td><span class="doc-link" data-mode-jump="integrate">开始接入 →</span></td>
+                  </tr>
+                  <tr>
+                    <td>基础 Vector API 组合</td>
+                    <td>特殊计算流、需精细控制中间步骤</td>
+                    <td>实现和同步成本高；需自行保证精度</td>
+                    <td><span class="status pending">暂无 per-API 基准</span></td>
+                    <td><span class="doc-link" data-toast="已加入候选对比">加入对比</span></td>
+                  </tr>
+                  <tr>
+                    <td>历史算子实现</td>
+                    <td>存在完全一致的产品、dtype、layout 上下文</td>
+                    <td>不可只仿写代码；必须重新核对单位和约束</td>
+                    <td><span class="status info">依赖样例</span></td>
+                    <td><span class="doc-link" data-toast="已展开相似实现及其适用上下文">查看相似实现</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section class="section">
+              <div class="section-head">
+                <div>
+                  <h2 class="section-title">使用前检查</h2>
+                  <p class="section-note">点击检查项，右侧查看证据、规则、推导结论与下一步动作。</p>
+                </div>
+              </div>
+              <table class="data-table" id="checkTable">
+                <thead>
+                  <tr><th>检查项</th><th>状态</th><th>当前结论</th><th>约束来源</th></tr>
+                </thead>
+                <tbody>
+                  <tr class="clickable-row selected" data-evidence="availability">
+                    <td>产品与场景支持</td>
+                    <td><span class="status pass">通过</span></td>
+                    <td>示例上下文支持 Matmul；高级能力需逐项确认</td>
+                    <td><span class="doc-link">产品支持列表 ↗</span></td>
+                  </tr>
+                  <tr class="clickable-row" data-evidence="dtype">
+                    <td>dtype 与量化配置</td>
+                    <td><span class="status warn">需确认</span></td>
+                    <td>输出 dtype 必须与去量化类型、缩放因子匹配</td>
+                    <td><span class="doc-link">SetQuantScalar ↗</span></td>
+                  </tr>
+                  <tr class="clickable-row" data-evidence="layout">
+                    <td>shape、layout 与对齐</td>
+                    <td><span class="status warn">需确认</span></td>
+                    <td>Kernel 使用 NZ；Golden 默认 ND，需转换后比较</td>
+                    <td><span class="doc-link">Matmul 模板参数 ↗</span></td>
+                  </tr>
+                  <tr class="clickable-row" data-evidence="tiling">
+                    <td>Kernel / Tiling 契约</td>
+                    <td><span class="status pass">通过</span></td>
+                    <td>B 类型、格式、转置与 Buffer 位置设置一致</td>
+                    <td><span class="doc-link">SetBType ↗</span></td>
+                  </tr>
+                  <tr class="clickable-row" data-evidence="performance">
+                    <td>性能基准</td>
+                    <td><span class="status pending">证据不足</span></td>
+                    <td>MTE 可估算，Vector per-API 耗时暂无统一基准</td>
+                    <td><span class="doc-link">高性能样例 ↗</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+          </div>
+
+          <div class="panel-view" data-panel="integrate">
+            <section class="section">
+              <div class="section-head">
+                <div>
+                  <h2 class="section-title">推荐接入配方：量化输出</h2>
+                  <p class="section-note">把接口列表转成有前后关系的调用序列，并将关键约束绑定到具体步骤。</p>
+                </div>
+                <button class="ghost-button" type="button" data-toast="调用序列已复制">复制调用序列</button>
+              </div>
+              <div class="recipe-layout">
+                <div class="recipe">
+                  <div class="box-head"><strong>调用顺序</strong><small>5 个步骤 · 2 项前置约束</small></div>
+                  <div class="recipe-list">
+                    <div class="recipe-step" data-evidence="init">
+                      <span class="step-num">1</span>
+                      <span class="step-copy"><strong>创建与初始化：<span class="api-code">Matmul</span> / <span class="api-code">Init</span></strong><p>完成对象初始化，并绑定模板和 Tiling 配置。</p></span>
+                      <span class="step-doc">文档 ↗</span>
+                    </div>
+                    <div class="recipe-step" data-evidence="inputs">
+                      <span class="step-num">2</span>
+                      <span class="step-copy"><strong>设置输入：<span class="api-code">SetTensorA</span> / <span class="api-code">SetTensorB</span></strong><p>核对地址、shape、stride、dtype 与数据排布。</p></span>
+                      <span class="step-doc">文档 ↗</span>
+                    </div>
+                    <div class="recipe-step active" data-evidence="order">
+                      <span class="step-num">3</span>
+                      <span class="step-copy"><strong>配置量化：<span class="api-code">SetDequantType</span> → <span class="api-code">SetQuantScalar</span></strong><p>量化类型与缩放因子必须一致，并在执行前完成。</p></span>
+                      <span class="step-doc">文档 ↗</span>
+                    </div>
+                    <div class="recipe-step" data-evidence="iterate">
+                      <span class="step-num">4</span>
+                      <span class="step-copy"><strong>执行：<span class="api-code">IterateAll</span></strong><p>执行全部迭代；如需分块控制，可使用 Iterate。</p></span>
+                      <span class="step-doc">文档 ↗</span>
+                    </div>
+                    <div class="recipe-step" data-evidence="end">
+                      <span class="step-num">5</span>
+                      <span class="step-copy"><strong>结束与释放：<span class="api-code">End</span></strong><p>结束计算并释放 Matmul 相关资源。</p></span>
+                      <span class="step-doc">文档 ↗</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="constraint-box">
+                  <div class="box-head"><strong>接入时不要漏掉</strong><small>当前步骤联动</small></div>
+                  <div class="constraint-list">
+                    <div class="constraint-item">
+                      <span class="constraint-icon">!</span>
+                      <span><strong>调用顺序</strong><p>SetQuantScalar 必须在 Iterate 或 IterateAll 之前调用。</p></span>
+                    </div>
+                    <div class="constraint-item">
+                      <span class="constraint-icon">!</span>
+                      <span><strong>参数一致性</strong><p>缩放因子必须与 SetDequantType 配置的去量化类型匹配。</p></span>
+                    </div>
+                    <div class="constraint-item">
+                      <span class="constraint-icon">i</span>
+                      <span><strong>训练场景</strong><p>切换到训练后，还需确认反向算子、Autograd 与动态 Shape 链路。</p></span>
+                    </div>
+                    <div class="constraint-item">
+                      <span class="constraint-icon">i</span>
+                      <span><strong>高级定制</strong><p>回调中使用 Tiling 指针时需设置 SetUserDefInfo，并核对双主核限制。</p></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="section">
+              <div class="section-head">
+                <div>
+                  <h2 class="section-title">训练与推理差异</h2>
+                  <p class="section-note">同一个 API 保留公共约束，差异项随顶部场景切换。</p>
+                </div>
+              </div>
+              <table class="data-table">
+                <thead><tr><th>检查维度</th><th>推理</th><th>训练</th><th>当前场景</th></tr></thead>
+                <tbody>
+                  <tr><td>前向接口</td><td>直接执行</td><td>需进入前向/反向整体链路</td><td><span class="status pass scene-status">推理</span></td></tr>
+                  <tr><td>动态 Shape</td><td>按推理引擎约束</td><td>需同时确认 Autograd 和编译链</td><td><span class="status warn">需确认</span></td></tr>
+                  <tr><td>精度基线</td><td>对比推理输出</td><td>同时对比前向结果和梯度</td><td><span class="status info">前向输出</span></td></tr>
+                  <tr><td>性能关注</td><td>时延、吞吐、Workspace</td><td>前反向总耗时、显存与重计算</td><td><span class="status info">时延</span></td></tr>
+                </tbody>
+              </table>
+            </section>
+          </div>
+
+          <div class="panel-view" data-panel="diagnose">
+            <section class="section">
+              <div class="section-head">
+                <div>
+                  <h2 class="section-title">你遇到了什么问题？</h2>
+                  <p class="section-note">问题类型决定需要采集的证据；社区文档只生成任务，不伪造运行结果。</p>
+                </div>
+              </div>
+              <div class="issue-row">
+                <button class="issue-chip active" type="button" data-issue="precision">精度错误</button>
+                <button class="issue-chip" type="button" data-issue="sync">同步 / 卡死</button>
+                <button class="issue-chip" type="button" data-issue="performance">性能不达标</button>
+                <button class="issue-chip" type="button" data-issue="memory">内存 / 越界</button>
+                <button class="issue-chip" type="button" data-issue="random">概率性问题</button>
+              </div>
+              <div class="diagnosis-top">
+                <div>
+                  <strong id="diagnosisTitle">精度问题：先建立 CPU 一步与 Ascend 多步 API 的映射</strong>
+                  <p id="diagnosisCopy">当前只有文档上下文。采集 API 段级 dump 后，才能生成有置信度的层级结论。</p>
+                </div>
+                <button class="primary-button" type="button" data-toast="已生成精度问题证据采集清单">生成采集清单</button>
+              </div>
+            </section>
+
+            <section class="section">
+              <div class="section-head">
+                <div>
+                  <h2 class="section-title">API 步级 Golden 映射</h2>
+                  <p class="section-note">示例结构：左侧 CPU Golden 是一步，右侧映射到搬入、计算、搬出的多个 API 段。</p>
+                </div>
+              </div>
+              <div class="golden-grid">
+                <div class="golden-side">
+                  <div class="golden-head"><span>CPU Golden</span><span class="status pass">已定义</span></div>
+                  <div class="golden-body">
+                    <div class="formula-line">C = dequant(A × B, scale)</div>
+                    <p style="margin:9px 0 0;color:var(--text-3);font-size:10px;line-height:1.5">ND 排布 · 单步参考实现 · 输出 shape 128×128</p>
+                  </div>
+                </div>
+                <div class="mapping-arrow">→</div>
+                <div class="golden-side">
+                  <div class="golden-head"><span>Ascend C API 段</span><span class="status pending">等待采集</span></div>
+                  <div>
+                    <div class="api-segment" data-evidence="segmentMteIn"><span class="pipeline-tag">MTE 搬入</span><span><span class="api-code">CopyIn</span> / <span class="api-code">SetTensorA</span></span><span class="status pending">无证据</span></div>
+                    <div class="api-segment" data-evidence="segmentVector"><span class="pipeline-tag">Vector 计算</span><span><span class="api-code">SetQuantScalar</span> / <span class="api-code">IterateAll</span></span><span class="status pending">无证据</span></div>
+                    <div class="api-segment" data-evidence="segmentMteOut"><span class="pipeline-tag">MTE 搬出</span><span><span class="api-code">GetTensorC</span> / <span class="api-code">CopyOut</span></span><span class="status pending">无证据</span></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="section">
+              <div class="section-head">
+                <div>
+                  <h2 class="section-title">NZ / ND 可视化 Diff</h2>
+                  <p class="section-note">先统一排布后再对比，避免把格式差异误判为计算错误。</p>
+                </div>
+              </div>
+              <table class="data-table">
+                <thead><tr><th>数据节点</th><th>原始排布</th><th>标准化动作</th><th>Diff 预览</th><th>状态</th></tr></thead>
+                <tbody>
+                  <tr data-evidence="layout">
+                    <td>IterateAll 输出 C</td>
+                    <td><span class="api-code">NZ</span></td>
+                    <td>转换为 ND，再与 Golden 对齐</td>
+                    <td>
+                      <span class="mini-matrix" aria-label="矩阵差异预览">
+                        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                        <span></span><span></span><span></span><span class="diff"></span><span class="diff"></span><span></span><span></span><span></span>
+                        <span></span><span></span><span></span><span class="diff"></span><span></span><span></span><span></span><span></span>
+                      </span>
+                    </td>
+                    <td><span class="status pending">示例，待采集</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section class="section">
+              <div class="section-head">
+                <div>
+                  <h2 class="section-title">标准证据包</h2>
+                  <p class="section-note">本地 CLI、IDE 插件或 Agent 采集后，再回到 API Hub 完成推导。</p>
+                </div>
+              </div>
+              <div class="evidence-pack">
+                <div class="pack-item"><strong>API 调用轨迹</strong><p>接口顺序、参数摘要、代码位置</p><span class="status pending">待采集</span></div>
+                <div class="pack-item"><strong>Tensor Dump</strong><p>关键 API 前后数据与排布信息</p><span class="status pending">待采集</span></div>
+                <div class="pack-item"><strong>Profiling</strong><p>MTE / Vector 段和关联代码</p><span class="status pending">待采集</span></div>
+                <div class="pack-item"><strong>环境与日志</strong><p>产品、版本、多核、同步与异常</p><span class="status pending">待采集</span></div>
+              </div>
+            </section>
+          </div>
+
+          <section class="section">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">详细文档</h2>
+                <p class="section-note">Hub 负责判断和导航，完整接口定义继续保留在原有文档页。</p>
+              </div>
+            </div>
+            <div class="doc-strip">
+              <a href="https://gitcode.com/cann/asc-devkit/blob/master/docs/zh/api/SIMD-API/%E9%AB%98%E9%98%B6API/%E7%9F%A9%E9%98%B5%E8%AE%A1%E7%AE%97/%E7%9F%A9%E9%98%B5%E8%AE%A1%E7%AE%97-84.md" target="_blank" rel="noreferrer">▧ Matmul 使用说明 ↗</a>
+              <a href="#" data-toast="打开 Matmul 模板参数">▧ Matmul 模板参数 ↗</a>
+              <a href="#" data-toast="打开 MatmulConfig">▧ MatmulConfig ↗</a>
+              <a href="#" data-toast="打开 MatmulCallBackFunc">▧ MatmulCallBackFunc ↗</a>
+              <a href="#" data-toast="打开高性能样例">▧ 高性能样例 ↗</a>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div class="custom-scrollbar"><div class="custom-thumb"></div></div>
+    </main>
+
+    <aside class="column right-column scroll-zone">
+      <div class="scroll-content">
+        <div class="right-inner">
+          <div class="right-title">
+            <h2>证据推导</h2>
+            <span class="evidence-badge" id="confidenceBadge">置信度：高</span>
+          </div>
+
+          <div class="evidence-summary">
+            <span>当前检查</span>
+            <strong id="evidenceTitle">产品与场景支持</strong>
+            <p id="evidenceIntro">根据当前选择的产品、版本和推理场景，判断 Matmul 是否具备进入接入阶段的前提。</p>
+          </div>
+
+          <div class="evidence-flow" id="evidenceFlow">
+            <div class="evidence-node">
+              <span class="node-label">检查项</span>
+              <strong id="flowCheck">当前产品与场景是否支持该 API</strong>
+            </div>
+            <div class="evidence-node">
+              <span class="node-label">采集证据</span>
+              <strong id="flowEvidence">Atlas A2 · CANN 8.0.RC2 · 推理</strong>
+              <p id="flowEvidenceNote">来自页面上下文和产品支持列表。</p>
+            </div>
+            <div class="evidence-node">
+              <span class="node-label">适用规则</span>
+              <strong id="flowRule">基础 Matmul 能力受支持；高级能力需按接口逐项确认</strong>
+            </div>
+            <div class="evidence-node">
+              <span class="node-label">推导</span>
+              <strong id="flowReasoning">基础能力支持，且未发现版本或场景冲突</strong>
+            </div>
+            <div class="evidence-node conclusion">
+              <span class="node-label">结论</span>
+              <strong id="flowConclusion">当前检查通过</strong>
+              <p id="flowConclusionNote">可以继续检查 dtype、layout 和 Kernel/Tiling 契约。</p>
+            </div>
+            <div class="evidence-node action">
+              <span class="node-label">下一步动作</span>
+              <strong id="flowAction">核对量化 dtype 与调用顺序</strong>
+            </div>
+          </div>
+
+          <div class="source-box">
+            <h3>证据来源</h3>
+            <a class="source-link" href="#" data-toast="打开对应接口文档">▧ <span id="sourceOne">Matmul 使用说明 · 产品支持</span></a>
+            <a class="source-link" href="#" data-toast="打开契约字段定义">▧ <span id="sourceTwo">跨层 API 契约字段表</span></a>
+          </div>
+
+          <div class="help-box">
+            <h3>仍然无法判断？</h3>
+            <p>提交标准证据包可自动附带 API、场景、产品、版本和当前推导过程，避免重新描述上下文。</p>
+            <div class="help-actions">
+              <button class="tiny-button primary" type="button" data-toast="已生成标准证据包模板">生成证据包</button>
+              <button class="tiny-button" type="button" data-toast="已展开 API Owner 与社区求助渠道">联系 Owner</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="custom-scrollbar"><div class="custom-thumb"></div></div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const state = {
+        api: "Matmul",
+        mode: "choose",
+        stage: "kernel",
+        issue: "precision",
+        evidence: "availability"
+      };
+
+      const layerData = {
+        framework: {
+          name: "Framework · torch.matmul",
+          context: "PyTorch / ONNX",
+          description: "重点检查 Schema、参数语义、广播规则、训练/推理模式和导出支持。",
+          evidence: "framework"
+        },
+        adapter: {
+          name: "Adapter · ATen / torch_npu",
+          context: "ATen / torch_npu",
+          description: "重点检查 NPU Dispatch、原生 API 映射、版本、Fallback 和参数规范化。",
+          evidence: "adapter"
+        },
+        runtime: {
+          name: "Runtime · aclnnMatmul",
+          context: "aclnn / CANN",
+          description: "重点检查 dtype、shape、layout、参数组合、Workspace 与产品支持。",
+          evidence: "runtime"
+        },
+        tiling: {
+          name: "Host · Matmul Tiling",
+          context: "Host Tiling",
+          description: "重点检查 TilingKey、核数、切分、尾块、Workspace 和平台信息。",
+          evidence: "tiling"
+        },
+        kernel: {
+          name: "Ascend C Kernel",
+          context: "Ascend C Kernel",
+          description: "模板参数、数据排布与 Tiling 配置必须保持一致；精度和性能问题通常需要运行时证据。",
+          evidence: "availability"
+        }
+      };
+
+      const evidenceData = {
+        availability: {
+          badge: "置信度：高",
+          title: "产品与场景支持",
+          intro: "根据当前选择的产品、版本和场景，判断 Matmul 是否具备进入接入阶段的前提。",
+          check: "当前产品与场景是否支持该 API",
+          evidence: "Atlas A2 · CANN 8.0.RC2 · 推理",
+          evidenceNote: "来自页面上下文和产品支持列表。",
+          rule: "基础 Matmul 能力受支持；高级能力需按接口逐项确认",
+          reasoning: "基础能力支持，且未发现版本或场景冲突",
+          conclusion: "当前检查通过",
+          conclusionNote: "可以继续检查 dtype、layout 和 Kernel/Tiling 契约。",
+          action: "核对量化 dtype 与调用顺序",
+          sourceOne: "Matmul 使用说明 · 产品支持",
+          sourceTwo: "产品功能支持列表"
+        },
+        dtype: {
+          badge: "置信度：中",
+          title: "dtype 与量化配置",
+          intro: "同一 Matmul 调用在不同输入、输出类型和量化模式下，接口组合与参数含义不同。",
+          check: "量化因子是否与去量化类型一致",
+          evidence: "当前仅选择“量化输出”，尚未采集实际输出 dtype",
+          evidenceNote: "页面只能判断文档约束，运行参数需要本地证据。",
+          rule: "SetQuantScalar 必须与 SetDequantType 的配置保持一致",
+          reasoning: "缺少实际 dtype 和参数值，不能确认组合合法",
+          conclusion: "需要补充运行参数",
+          conclusionNote: "这不是失败结论；当前证据不足。",
+          action: "采集输入/输出 dtype、去量化类型和缩放因子",
+          sourceOne: "SetQuantScalar 接口约束",
+          sourceTwo: "SetDequantType 使用说明"
+        },
+        layout: {
+          badge: "置信度：中",
+          title: "shape、layout 与对齐",
+          intro: "CPU Golden 常使用 ND，而 Kernel 中间 Tensor 可能为 NZ，直接逐元素对比会造成误判。",
+          check: "Golden 与 Kernel Tensor 是否使用相同排布",
+          evidence: "Golden：ND；示例 Kernel 输出：NZ",
+          evidenceNote: "来自示例上下文；实际排布仍需从 dump 元数据读取。",
+          rule: "比较前必须统一 shape、layout、stride 与有效区域",
+          reasoning: "当前两侧排布不同，原始数值位置不具备直接可比性",
+          conclusion: "不能直接逐元素比较",
+          conclusionNote: "需要先完成 NZ → ND 标准化。",
+          action: "生成带排布信息的 Tensor dump，并执行可视化转换",
+          sourceOne: "Matmul 模板参数 · 数据格式",
+          sourceTwo: "NZ / ND 排布转换规则"
+        },
+        tiling: {
+          badge: "置信度：高",
+          title: "Kernel / Tiling 契约",
+          intro: "Host Tiling 与 Kernel 使用同一组跨层字段；类型、格式或转置设置不一致会在下层表现为精度或越界问题。",
+          check: "B 矩阵类型、格式、位置和转置是否一致",
+          evidence: "示例配置中 Host 与 Kernel 字段一致",
+          evidenceNote: "来自当前契约字段表；运行时建议再次采集 Tiling 数据。",
+          rule: "Tiling 侧 SetBType 等配置必须与 Kernel 模板参数匹配",
+          reasoning: "已核对字段值，未发现跨层转换差异",
+          conclusion: "当前检查通过",
+          conclusionNote: "若运行结果异常，继续检查尾块和有效 shape。",
+          action: "进入 Kernel 精度或同步检查",
+          sourceOne: "Matmul Tiling · SetBType",
+          sourceTwo: "Matmul Kernel 模板参数"
+        },
+        performance: {
+          badge: "置信度：低",
+          title: "Vector API 性能基准",
+          intro: "当前 profiling 通常能看到 MTE/Vector 大阶段，但难以下钻到 Sum、Exp、Add 等 API 集合级耗时。",
+          check: "当前 Vector 段是否超过合理耗时",
+          evidence: "尚未采集 profiling；per-API 基准暂无统一数据",
+          evidenceNote: "缺少运行证据和对照基准。",
+          rule: "需同时具备 API 段时间、数据量、产品频率和参考基准",
+          reasoning: "只有代码调用列表，无法判断哪个 API 是性能瓶颈",
+          conclusion: "暂时无法判断",
+          conclusionNote: "属于工具能力缺口，而不是文档状态失败。",
+          action: "采集 msprof 数据并建立代码段映射",
+          sourceOne: "高性能样例",
+          sourceTwo: "Vector per-API 基准 · 待建设"
+        },
+        order: {
+          badge: "置信度：高",
+          title: "量化 API 调用顺序",
+          intro: "配置类 API 的前后关系是接入契约的一部分，需要在代码生成和问题定位时共同检查。",
+          check: "SetQuantScalar 是否在执行 API 之前调用",
+          evidence: "当前推荐序列：SetDequantType → SetQuantScalar → IterateAll",
+          evidenceNote: "来自配方顺序与接口文档约束。",
+          rule: "SetQuantScalar 必须在 Iterate / IterateAll 之前调用",
+          reasoning: "推荐序列满足接口的前置条件",
+          conclusion: "当前调用顺序通过",
+          conclusionNote: "仍需确认缩放因子与去量化类型一致。",
+          action: "补充实际参数值并进入代码接入",
+          sourceOne: "SetQuantScalar 接口说明",
+          sourceTwo: "Matmul 量化输出配方"
+        },
+        init: {
+          badge: "置信度：中",
+          title: "对象与初始化",
+          intro: "对象生命周期、模板参数和 Tiling 配置需要在初始化阶段建立一致关系。",
+          check: "Matmul 对象是否完成正确初始化",
+          evidence: "当前仅有推荐调用序列",
+          evidenceNote: "尚未连接实际代码。",
+          rule: "初始化配置必须覆盖当前 dtype、layout 与 Tiling 模式",
+          reasoning: "缺少代码参数，无法完成字段级比对",
+          conclusion: "等待接入代码",
+          conclusionNote: "可先依据模板参数文档完成静态检查。",
+          action: "关联代码位置或粘贴初始化片段",
+          sourceOne: "Matmul 使用说明",
+          sourceTwo: "MatmulConfig"
+        },
+        inputs: {
+          badge: "置信度：中",
+          title: "输入 Tensor 设置",
+          intro: "输入地址、shape、stride、dtype 和 layout 会跨越 Runtime、Tiling 与 Kernel。",
+          check: "A/B 输入描述是否与真实 Tensor 一致",
+          evidence: "当前未采集输入元数据",
+          evidenceNote: "需要从运行时或 dump 元数据获得。",
+          rule: "输入描述与模板、Tiling 字段必须一致",
+          reasoning: "文档条件明确，但缺少实际值",
+          conclusion: "需要补充输入元数据",
+          conclusionNote: "优先采集 dtype、shape、stride、layout。",
+          action: "生成输入 Tensor 元数据采集项",
+          sourceOne: "SetTensorA / SetTensorB",
+          sourceTwo: "跨层契约字段表"
+        },
+        iterate: {
+          badge: "置信度：中",
+          title: "执行与迭代",
+          intro: "Iterate 和 IterateAll 对应不同的分块控制方式，选择错误会影响结果获取和流水行为。",
+          check: "当前目标是否需要分块控制",
+          evidence: "目标为一次性量化输出",
+          evidenceNote: "来自用户选择的开发目标。",
+          rule: "无需分块控制时可使用 IterateAll；分块场景使用 Iterate",
+          reasoning: "当前目标没有显式的分块取结果诉求",
+          conclusion: "推荐 IterateAll",
+          conclusionNote: "高性能优化场景仍需结合 Tiling 策略确认。",
+          action: "继续配置结果获取和资源释放",
+          sourceOne: "Iterate / IterateAll",
+          sourceTwo: "Matmul 使用流程"
+        },
+        end: {
+          badge: "置信度：高",
+          title: "结束与资源释放",
+          intro: "End 是 Matmul 对象生命周期的一部分，遗漏可能引起资源和后续调用问题。",
+          check: "计算结束后是否调用 End",
+          evidence: "推荐序列包含 End",
+          evidenceNote: "来自当前调用配方。",
+          rule: "完成计算后结束对象生命周期并释放相关资源",
+          reasoning: "推荐序列满足生命周期要求",
+          conclusion: "当前配方通过",
+          conclusionNote: "接入代码后仍需核对异常分支。",
+          action: "检查正常与异常路径是否都完成清理",
+          sourceOne: "End 接口说明",
+          sourceTwo: "Matmul 生命周期"
+        },
+        framework: {
+          badge: "置信度：中",
+          title: "Framework 层契约",
+          intro: "框架层的问题通常表现为广播、训练/推理语义、导出或前反向不一致。",
+          check: "torch.matmul 语义是否被完整保留",
+          evidence: "尚未关联模型和输入 shape",
+          evidenceNote: "需要模型图或导出图证据。",
+          rule: "Schema、广播、Optional、训练/推理模式需要保持一致",
+          reasoning: "缺少模型上下文，无法完成语义比对",
+          conclusion: "等待框架证据",
+          conclusionNote: "可先采集模型图和输入 shape。",
+          action: "关联 PyTorch/ONNX 节点",
+          sourceOne: "PyTorch torch.matmul",
+          sourceTwo: "框架适配契约"
+        },
+        adapter: {
+          badge: "置信度：中",
+          title: "Adapter 层契约",
+          intro: "适配层负责 Dispatch、原生 API 映射和参数规范化。",
+          check: "框架节点是否映射到预期 NPU API",
+          evidence: "尚未采集 Dispatch 与映射日志",
+          evidenceNote: "需要 torch_npu / ATen 运行证据。",
+          rule: "映射、默认值、输出申请和 Meta 信息必须一致",
+          reasoning: "文档路径存在，但缺少实际调用记录",
+          conclusion: "等待映射证据",
+          conclusionNote: "优先确认是否发生 Fallback。",
+          action: "采集 Dispatch 和 Fallback 日志",
+          sourceOne: "torch_npu 原生 API 映射",
+          sourceTwo: "ATen 适配层契约"
+        },
+        runtime: {
+          badge: "置信度：中",
+          title: "aclnn / Runtime 契约",
+          intro: "Runtime 层负责 dtype、shape、layout、Workspace 与执行资源。",
+          check: "aclnnMatmul 的输入输出描述是否完整",
+          evidence: "尚未关联 aclnn 调用记录",
+          evidenceNote: "需要实际 Tensor 描述和执行日志。",
+          rule: "参数组合与产品能力必须受支持",
+          reasoning: "缺少运行参数，无法排除组合不支持",
+          conclusion: "等待 Runtime 证据",
+          conclusionNote: "建议先进行静态参数组合校验。",
+          action: "采集 aclnn 输入输出描述",
+          sourceOne: "aclnnMatmul",
+          sourceTwo: "CANN 产品支持列表"
+        },
+        segmentMteIn: {
+          badge: "置信度：低",
+          title: "MTE 搬入段",
+          intro: "需要把 CopyIn 和输入设置 API 的输出作为第一个可比较检查点。",
+          check: "搬入后的 Tensor 是否与预期一致",
+          evidence: "尚未采集 API 前后 dump",
+          evidenceNote: "页面不具备设备运行证据。",
+          rule: "先统一有效 shape、layout、stride 与单位，再进行 diff",
+          reasoning: "缺少中间 Tensor，无法判断搬运是否正确",
+          conclusion: "等待采集",
+          conclusionNote: "MTE 带宽可用参考表估算。",
+          action: "在搬入完成点采集 Tensor 与带宽数据",
+          sourceOne: "MTE2 带宽参考",
+          sourceTwo: "Tensor dump 采集规范"
+        },
+        segmentVector: {
+          badge: "置信度：低",
+          title: "Vector 计算段",
+          intro: "Vector 段通常包含多个小 API，当前工具难以提供稳定的 per-API 耗时。",
+          check: "量化与矩阵计算中间结果是否正确",
+          evidence: "尚未采集中间 Tensor 和 API 段耗时",
+          evidenceNote: "属于当前最弱的诊断环节之一。",
+          rule: "需在关键 API 边界建立检查点并关联代码段",
+          reasoning: "没有细粒度数据，无法区分精度与性能根因",
+          conclusion: "等待 API 段级证据",
+          conclusionNote: "可先按调用组进行粗粒度定界。",
+          action: "采集 SetQuantScalar 与 IterateAll 前后结果",
+          sourceOne: "Vector API 使用说明",
+          sourceTwo: "per-API 性能基准 · 待建设"
+        },
+        segmentMteOut: {
+          badge: "置信度：低",
+          title: "MTE 搬出段",
+          intro: "搬出问题可能由有效区域、尾块、地址或 layout 转换引起。",
+          check: "最终搬出数据是否覆盖正确的有效区域",
+          evidence: "尚未采集 GetTensorC 与 CopyOut 输出",
+          evidenceNote: "需要 API 边界 dump 和地址信息。",
+          rule: "输出地址、有效 shape、尾块和 layout 必须匹配",
+          reasoning: "缺少输出证据，无法判断问题发生在计算还是搬出",
+          conclusion: "等待采集",
+          conclusionNote: "建议同时保留计算后、搬出后的两个检查点。",
+          action: "采集 GetTensorC 和 CopyOut 后 Tensor",
+          sourceOne: "GetTensorC / CopyOut",
+          sourceTwo: "尾块处理说明"
+        }
+      };
+
+      const issueData = {
+        precision: {
+          title: "精度问题：先建立 CPU 一步与 Ascend 多步 API 的映射",
+          copy: "当前只有文档上下文。采集 API 段级 dump 后，才能生成有置信度的层级结论。",
+          toast: "已生成精度问题证据采集清单"
+        },
+        sync: {
+          title: "同步问题：采集信号 API 与多核事件，不再替换 printf",
+          copy: "目标是把卡死点、生产/消费计数和 pipe barrier 关系放进同一条时间线。",
+          toast: "已生成同步问题证据采集清单"
+        },
+        performance: {
+          title: "性能问题：先关联 profiling 大阶段，再下钻到 API 调用组",
+          copy: "MTE 结合带宽参考判断；Vector 当前标记为证据缺口，并保留 per-API 基准扩展位。",
+          toast: "已生成性能问题证据采集清单"
+        },
+        memory: {
+          title: "内存问题：关联 sanitizer 调用栈、API 参数与代码位置",
+          copy: "先确认工具和产品支持，再将越界地址回溯到具体搬运或 Tensor 设置 API。",
+          toast: "已生成内存问题证据采集清单"
+        },
+        random: {
+          title: "概率性问题：记录可复现边界与每次运行的上下文差异",
+          copy: "自动保留产品、版本、核数、输入范围、随机种子和异常发生前后的 API 轨迹。",
+          toast: "已生成概率性问题证据采集清单"
+        }
+      };
+
+      function getScene() {
+        return localStorage.getItem(`cann-api-scene:${state.api}`) || "inference";
+      }
+
+      function setScene(scene) {
+        localStorage.setItem(`cann-api-scene:${state.api}`, scene);
+        document.querySelectorAll(".scene-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.scene === scene));
+        const label = scene === "training" ? "训练" : "推理";
+        document.getElementById("recentScene").textContent = label;
+        const verdictTitle = document.getElementById("verdictTitle");
+        const verdictCopy = document.getElementById("verdictCopy");
+        if (scene === "training") {
+          verdictTitle.textContent = "当前上下文条件可用，训练链路需追加 3 项检查";
+          verdictCopy.textContent = "反向算子与 Autograd · 动态 Shape · 前向结果与梯度精度";
+        } else {
+          verdictTitle.textContent = "当前上下文可用，但需满足 3 项条件";
+          verdictCopy.textContent = "dtype 与格式匹配 · Kernel/Tiling 配置一致 · 高阶能力按产品支持确认";
+        }
+        document.querySelectorAll(".scene-status").forEach(el => el.textContent = label);
+        if (state.evidence === "availability") {
+          evidenceData.availability.evidence = `Atlas A2 · CANN 8.0.RC2 · ${label}`;
+          renderEvidence("availability");
+        }
+      }
+
+      function setApi(api) {
+        state.api = api;
+        localStorage.setItem("cann-last-api", api);
+        document.getElementById("apiSearch").value = api;
+        document.getElementById("recentApi").textContent = api;
+        document.getElementById("pageApiName").textContent = api;
+        document.getElementById("memoryApi").textContent = api;
+        document.getElementById("searchResults").classList.remove("open");
+
+        if (api !== "Matmul") {
+          showToast(`${api} 已选中；此 Demo 的完整任务数据仍以 Matmul 为例`);
+          document.getElementById("pageApiName").textContent = `${api}（示例框架）`;
+        }
+        setScene(getScene());
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        document.querySelectorAll(".mode-tab").forEach(btn => btn.classList.toggle("active", btn.dataset.mode === mode));
+        document.querySelectorAll(".panel-view").forEach(panel => panel.classList.toggle("active", panel.dataset.panel === mode));
+        const main = document.getElementById("mainScroller");
+        main.scrollTo({ top: Math.min(main.scrollTop, 520), behavior: "smooth" });
+        requestAnimationFrame(updateAllScrollbars);
+      }
+
+      function setStage(stage) {
+        state.stage = stage;
+        const data = layerData[stage];
+        document.querySelectorAll(".stage").forEach(btn => btn.classList.toggle("active", btn.dataset.stage === stage));
+        document.getElementById("layerName").textContent = data.name;
+        document.getElementById("layerDescription").textContent = data.description;
+        document.getElementById("contextLayer").textContent = data.context;
+        renderEvidence(data.evidence);
+      }
+
+      function renderEvidence(key) {
+        const data = evidenceData[key] || evidenceData.availability;
+        state.evidence = key;
+        document.getElementById("confidenceBadge").textContent = data.badge;
+        document.getElementById("evidenceTitle").textContent = data.title;
+        document.getElementById("evidenceIntro").textContent = data.intro;
+        document.getElementById("flowCheck").textContent = data.check;
+        document.getElementById("flowEvidence").textContent = data.evidence;
+        document.getElementById("flowEvidenceNote").textContent = data.evidenceNote;
+        document.getElementById("flowRule").textContent = data.rule;
+        document.getElementById("flowReasoning").textContent = data.reasoning;
+        document.getElementById("flowConclusion").textContent = data.conclusion;
+        document.getElementById("flowConclusionNote").textContent = data.conclusionNote;
+        document.getElementById("flowAction").textContent = data.action;
+        document.getElementById("sourceOne").textContent = data.sourceOne;
+        document.getElementById("sourceTwo").textContent = data.sourceTwo;
+      }
+
+      function setIssue(issue) {
+        state.issue = issue;
+        const data = issueData[issue];
+        document.querySelectorAll(".issue-chip").forEach(btn => btn.classList.toggle("active", btn.dataset.issue === issue));
+        document.getElementById("diagnosisTitle").textContent = data.title;
+        document.getElementById("diagnosisCopy").textContent = data.copy;
+        const action = document.querySelector(".diagnosis-top .primary-button");
+        action.dataset.toast = data.toast;
+        const evidenceKey = issue === "performance" ? "performance" : issue === "precision" ? "layout" : "availability";
+        renderEvidence(evidenceKey);
+      }
+
+      let toastTimer;
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+      }
+
+      function attachCustomScrollbar(zone) {
+        const scroller = zone.querySelector(":scope > .scroll-content");
+        const rail = zone.querySelector(":scope > .custom-scrollbar");
+        const thumb = rail.querySelector(".custom-thumb");
+        let dragging = false;
+        let startY = 0;
+        let startScroll = 0;
+
+        function update() {
+          const canScroll = scroller.scrollHeight > scroller.clientHeight + 1;
+          rail.classList.toggle("visible", canScroll);
+          if (!canScroll) return;
+          const railHeight = rail.clientHeight;
+          const thumbHeight = 48;
+          const maxTop = Math.max(0, railHeight - thumbHeight);
+          const maxScroll = scroller.scrollHeight - scroller.clientHeight;
+          const ratio = maxScroll ? scroller.scrollTop / maxScroll : 0;
+          thumb.style.transform = `translateY(${Math.round(ratio * maxTop)}px)`;
+        }
+
+        scroller.addEventListener("scroll", update, { passive: true });
+        thumb.addEventListener("pointerdown", event => {
+          dragging = true;
+          startY = event.clientY;
+          startScroll = scroller.scrollTop;
+          thumb.classList.add("dragging");
+          thumb.setPointerCapture(event.pointerId);
+          event.preventDefault();
+        });
+        thumb.addEventListener("pointermove", event => {
+          if (!dragging) return;
+          const railTravel = Math.max(1, rail.clientHeight - 48);
+          const scrollTravel = scroller.scrollHeight - scroller.clientHeight;
+          scroller.scrollTop = startScroll + (event.clientY - startY) * scrollTravel / railTravel;
+        });
+        thumb.addEventListener("pointerup", event => {
+          dragging = false;
+          thumb.classList.remove("dragging");
+          if (thumb.hasPointerCapture(event.pointerId)) thumb.releasePointerCapture(event.pointerId);
+        });
+        thumb.addEventListener("pointercancel", () => {
+          dragging = false;
+          thumb.classList.remove("dragging");
+        });
+
+        const resizeObserver = new ResizeObserver(update);
+        resizeObserver.observe(scroller);
+        if (scroller.firstElementChild) resizeObserver.observe(scroller.firstElementChild);
+        zone._updateScrollbar = update;
+        update();
+      }
+
+      function updateAllScrollbars() {
+        document.querySelectorAll(".scroll-zone").forEach(zone => zone._updateScrollbar && zone._updateScrollbar());
+      }
+
+      document.querySelectorAll(".scroll-zone").forEach(attachCustomScrollbar);
+
+      document.querySelectorAll(".scene-btn").forEach(btn => {
+        btn.addEventListener("click", () => setScene(btn.dataset.scene));
+      });
+
+      document.querySelectorAll(".mode-tab").forEach(btn => {
+        btn.addEventListener("click", () => setMode(btn.dataset.mode));
+      });
+
+      document.querySelectorAll("[data-mode-jump]").forEach(el => {
+        el.addEventListener("click", () => setMode(el.dataset.modeJump));
+      });
+
+      document.querySelectorAll(".stage").forEach(btn => {
+        btn.addEventListener("click", () => setStage(btn.dataset.stage));
+      });
+
+      document.querySelectorAll(".clickable-row[data-evidence], .recipe-step[data-evidence], .api-segment[data-evidence], tr[data-evidence]").forEach(el => {
+        el.addEventListener("click", () => {
+          if (el.classList.contains("clickable-row")) {
+            document.querySelectorAll(".clickable-row").forEach(row => row.classList.remove("selected"));
+            el.classList.add("selected");
+          }
+          if (el.classList.contains("recipe-step")) {
+            document.querySelectorAll(".recipe-step").forEach(step => step.classList.remove("active"));
+            el.classList.add("active");
+          }
+          renderEvidence(el.dataset.evidence);
+        });
+      });
+
+      document.querySelectorAll(".objective-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".objective-chip").forEach(item => item.classList.remove("active"));
+          btn.classList.add("active");
+          showToast(`已按“${btn.textContent.trim()}”更新候选方案（Demo）`);
+        });
+      });
+
+      document.querySelectorAll(".issue-chip").forEach(btn => {
+        btn.addEventListener("click", () => setIssue(btn.dataset.issue));
+      });
+
+      document.addEventListener("click", event => {
+        const toastTarget = event.target.closest("[data-toast]");
+        if (toastTarget) {
+          if (toastTarget.tagName === "A" && toastTarget.getAttribute("href") === "#") event.preventDefault();
+          showToast(toastTarget.dataset.toast);
+        }
+      });
+
+      const search = document.getElementById("apiSearch");
+      const results = document.getElementById("searchResults");
+      search.addEventListener("focus", () => results.classList.add("open"));
+      search.addEventListener("input", () => {
+        const query = search.value.trim().toLowerCase();
+        results.classList.add("open");
+        document.querySelectorAll(".search-result").forEach(row => {
+          row.style.display = row.dataset.api.toLowerCase().includes(query) ? "grid" : "none";
+        });
+      });
+      document.querySelectorAll(".search-result").forEach(row => {
+        row.addEventListener("click", () => setApi(row.dataset.api));
+      });
+      document.addEventListener("pointerdown", event => {
+        if (!event.target.closest(".global-search")) results.classList.remove("open");
+      });
+
+      window.addEventListener("resize", updateAllScrollbars);
+
+      setApi(localStorage.getItem("cann-last-api") || "Matmul");
+      setStage("kernel");
+      renderEvidence("availability");
+      requestAnimationFrame(updateAllScrollbars);
+    })();
+  </script>
+</body>
+</html>
